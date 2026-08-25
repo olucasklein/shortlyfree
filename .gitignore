@@ -1,0 +1,30 @@
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Env (.env.example is intentionally tracked)
+.env
+.env.*
+!.env.example
+
+# Private notes
+SETUP.md
+
+# Build and IDE
+dist/
+build/
+.serverless/
+.vercel/
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS files
+.DS_Store
+Thumbs.db

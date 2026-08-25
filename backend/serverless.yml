@@ -1,0 +1,96 @@
+service: shortlyfree-backend
+frameworkVersion: '3'
+
+plugins:
+  - serverless-plugin-typescript
+  - serverless-offline
+
+custom:
+  # Override per environment, e.g. `serverless deploy --param="tableName=ShortUrls"`
+  tableName: ${param:tableName, 'ShortlyFreeUrls'}
+  frontendUrl: ${param:frontendUrl, env:FRONTEND_URL, 'http://localhost:5173'}
+  serverless-offline:
+    httpPort: 3000
+    host: localhost
+    noPrependStageInUrl: true
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: us-east-1
+  environment:
+    URL_TABLE: ${self:custom.tableName}
+    FRONTEND_URL: ${self:custom.frontendUrl}
+  apiGateway:
+    usagePlan:
+      # API Gateway quota periods only allow DAY, WEEK or MONTH
+      quota:
+        limit: 200
+        period: DAY
+      throttle:
+        burstLimit: 1
+        rateLimit: 1
+  iamRoleStatements:
+    - Effect: Allow
+      Action:
+        - dynamodb:PutItem
+        - dynamodb:GetItem
+        - dynamodb:UpdateItem
+        - dynamodb:Query
+      Resource:
+        - "arn:aws:dynamodb:${self:provider.region}:*:table/${self:custom.tableName}"
+        - "arn:aws:dynamodb:${self:provider.region}:*:table/${self:custom.tableName}/index/*"
+
+functions:
+  createShortUrl:
+    handler: src/handlers/createShortUrl.handler
+    events:
+      - http:
+          method: post
+          path: /shorten
+          cors: true
+  getUrlDetails:
+    handler: src/handlers/getUrlDetails.handler
+    events:
+      - http:
+          method: get
+          path: /details/{shortCode}
+          cors: true
+  getHistory:
+    handler: src/handlers/getHistory.handler
+    events:
+      - http:
+          method: get
+          path: /history
+          cors: true
+  # keep last: /{shortCode} is a catch-all and would otherwise shadow the routes above
+  redirectUrl:
+    handler: src/handlers/redirectUrl.handler
+    events:
+      - http:
+          method: get
+          path: /{shortCode}
+          cors: true
+
+resources:
+  Resources:
+    ShortUrlsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:custom.tableName}
+        AttributeDefinitions:
+          - AttributeName: shortCode
+            AttributeType: S
+          - AttributeName: createdByIp
+            AttributeType: S
+        KeySchema:
+          - AttributeName: shortCode
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: IpIndex
+            KeySchema:
+              - AttributeName: createdByIp
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+        BillingMode: PAY_PER_REQUEST

@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/l/:code",
+      "destination": "https://heb66arpu0.execute-api.us-east-1.amazonaws.com/dev/:code"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

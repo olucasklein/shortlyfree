@@ -1,0 +1,30 @@
+{
+  "name": "shortlyfree-backend",
+  "version": "1.0.0",
+  "description": "ShortlyFree serverless API (Lambda + API Gateway + DynamoDB)",
+  "scripts": {
+    "dev": "serverless offline",
+    "build": "serverless package",
+    "deploy": "serverless deploy"
+  },
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1024.0",
+    "@aws-sdk/lib-dynamodb": "^3.1024.0",
+    "@types/uuid": "^10.0.0",
+    "nanoid": "^3.3.11",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.2",
+    "uuid": "^13.0.0"
+  },
+  "devDependencies": {
+    "@serverless/typescript": "^4.30.0",
+    "@types/aws-lambda": "^8.10.161",
+    "@types/node": "^25.5.2",
+    "aws-lambda": "^1.0.7",
+    "serverless": "^3.40.0",
+    "serverless-offline": "^13.9.0",
+    "serverless-plugin-typescript": "^2.1.5"
+  }
+}
