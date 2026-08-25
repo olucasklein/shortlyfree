@@ -3,12 +3,24 @@ frameworkVersion: '3'
 
 plugins:
   - serverless-plugin-typescript
+  - serverless-api-gateway-throttling
   - serverless-offline
 
 custom:
-  # Override per environment, e.g. `serverless deploy --param="tableName=ShortUrls"`
-  tableName: ${param:tableName, 'ShortlyFreeUrls'}
+  # Enforced for every caller. An API Gateway usage plan only applies its quota to
+  # requests carrying an API key, so a usage plan alone would throttle nothing here.
+  apiGatewayThrottling:
+    maxRequestsPerSecond: 5
+    maxConcurrentRequests: 10
+
+  # Override per environment, e.g. `serverless deploy --param="tableName=ShortlyFreeLinks"`
+  tableName: ${param:tableName, 'ShortlyFreeLinks'}
   frontendUrl: ${param:frontendUrl, env:FRONTEND_URL, 'http://localhost:5173'}
+  cors:
+    origin: ${self:custom.frontendUrl}
+    headers:
+      - Content-Type
+      - x-owner-token
   serverless-offline:
     httpPort: 3000
     host: localhost
@@ -18,18 +30,11 @@ provider:
   name: aws
   runtime: nodejs18.x
   region: us-east-1
+  logRetentionInDays: 14
   environment:
     URL_TABLE: ${self:custom.tableName}
     FRONTEND_URL: ${self:custom.frontendUrl}
-  apiGateway:
-    usagePlan:
-      # API Gateway quota periods only allow DAY, WEEK or MONTH
-      quota:
-        limit: 200
-        period: DAY
-      throttle:
-        burstLimit: 1
-        rateLimit: 1
+    CREATE_LIMIT_PER_DAY: ${param:createLimitPerDay, '30'}
   iamRoleStatements:
     - Effect: Allow
       Action:
@@ -48,21 +53,21 @@ functions:
       - http:
           method: post
           path: /shorten
-          cors: true
+          cors: ${self:custom.cors}
   getUrlDetails:
     handler: src/handlers/getUrlDetails.handler
     events:
       - http:
           method: get
           path: /details/{shortCode}
-          cors: true
+          cors: ${self:custom.cors}
   getHistory:
     handler: src/handlers/getHistory.handler
     events:
       - http:
           method: get
           path: /history
-          cors: true
+          cors: ${self:custom.cors}
   # keep last: /{shortCode} is a catch-all and would otherwise shadow the routes above
   redirectUrl:
     handler: src/handlers/redirectUrl.handler
@@ -70,7 +75,7 @@ functions:
       - http:
           method: get
           path: /{shortCode}
-          cors: true
+          cors: ${self:custom.cors}
 
 resources:
   Resources:
@@ -81,16 +86,20 @@ resources:
         AttributeDefinitions:
           - AttributeName: shortCode
             AttributeType: S
-          - AttributeName: createdByIp
+          - AttributeName: ownerId
             AttributeType: S
         KeySchema:
           - AttributeName: shortCode
             KeyType: HASH
         GlobalSecondaryIndexes:
-          - IndexName: IpIndex
+          - IndexName: OwnerIndex
             KeySchema:
-              - AttributeName: createdByIp
+              - AttributeName: ownerId
                 KeyType: HASH
             Projection:
               ProjectionType: ALL
         BillingMode: PAY_PER_REQUEST
+        # expires the per-IP rate-limit counters; link rows have no expiresAt
+        TimeToLiveSpecification:
+          AttributeName: expiresAt
+          Enabled: true

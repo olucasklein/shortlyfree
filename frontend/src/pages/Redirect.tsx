@@ -1,14 +1,24 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import axios from 'axios';
 import { AlertTriangle, ExternalLink, Link2 } from 'lucide-react';
 import Layout from '../components/Layout';
+import { api } from '../lib/api';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const COUNTDOWN_SECONDS = 3;
 
 const RADIUS = 46;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+/** The API validates this on creation; re-check before navigating so no stored
+ *  javascript:/data: URL can execute through this page. */
+function isSafeUrl(url: string) {
+  try {
+    const { protocol } = new URL(url);
+    return protocol === 'http:' || protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
 export default function Redirect() {
   const { code } = useParams();
@@ -20,7 +30,11 @@ export default function Redirect() {
   useEffect(() => {
     async function fetchLink() {
       try {
-        const res = await axios.get(`${API_BASE_URL}/details/${code}`);
+        const res = await api.get(`/details/${code}`);
+        if (!isSafeUrl(res.data.longUrl)) {
+          setNotFound(true);
+          return;
+        }
         setTargetUrl(res.data.longUrl);
       } catch {
         setNotFound(true);
@@ -81,6 +95,7 @@ export default function Redirect() {
 
       <a
         href={targetUrl}
+        rel="noreferrer noopener"
         className="mt-4 w-full max-w-md border border-gray-200 rounded-lg px-4 py-3 flex items-center justify-between gap-3 hover:border-accent-500 transition-colors"
       >
         <span className="min-w-0 truncate text-sm text-gray-600">{targetUrl}</span>
@@ -115,7 +130,7 @@ export default function Redirect() {
 
       <p className="mt-8 text-sm text-gray-400">
         Not redirected?{' '}
-        <a href={targetUrl} className="text-accent-600 hover:underline">
+        <a href={targetUrl} rel="noreferrer noopener" className="text-accent-600 hover:underline">
           Click here
         </a>
         .

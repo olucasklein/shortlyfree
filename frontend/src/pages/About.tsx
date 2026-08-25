@@ -12,8 +12,8 @@ export default function About() {
           long links into short ones and counts how many times each link is opened.
         </p>
         <p>
-          There is no sign-up. Your recent links are grouped by the IP address that created them, so
-          they may not follow you across networks or devices.
+          There is no sign-up. Your recent links stay tied to your browser, so the list does not
+          follow you to another device.
         </p>
         <p>
           The backend runs on AWS Lambda, API Gateway, and DynamoDB. The frontend is a React and

@@ -1,5 +1,5 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, PutCommand, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, PutCommand, GetCommand, UpdateCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 
 const isLocal = process.env.IS_OFFLINE || process.env.NODE_ENV === 'development';
 
@@ -20,6 +20,12 @@ class MockDocClient {
       const item = input?.Key?.shortCode ? mockItems[input.Key.shortCode] : undefined;
       console.log(`[MOCK DB] Retrieval ${input?.Key?.shortCode}: ${item ? 'Found' : 'Not Found'}`);
       return { Item: item };
+    }
+    if (command instanceof QueryCommand) {
+      const owner = input?.ExpressionAttributeValues?.[":owner"];
+      const items = Object.values(mockItems).filter((i: any) => i.ownerId === owner);
+      console.log(`[MOCK DB] Query owner ${owner}: ${items.length} item(s)`);
+      return { Items: items };
     }
     if (command instanceof UpdateCommand) {
       const shortCode = input?.Key?.shortCode;

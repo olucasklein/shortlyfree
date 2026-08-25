@@ -2,13 +2,14 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import { GetCommand } from "@aws-sdk/lib-dynamodb";
 import { docClient, TABLE_NAME } from "../utils/dynamo";
 import { json } from "../utils/http";
+import { isValidShortCode } from "../utils/validation";
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
     try {
         const shortCode = event.pathParameters?.shortCode;
 
-        if (!shortCode) {
-            return json(400, { message: "Short code is required" });
+        if (!isValidShortCode(shortCode)) {
+            return json(404, { message: "URL not found" });
         }
 
         const { Item } = await docClient.send(new GetCommand({

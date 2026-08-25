@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
 import { Check, CheckCircle2, ClipboardPaste, Copy, ExternalLink } from 'lucide-react';
 import Layout from '../components/Layout';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+import { api } from '../lib/api';
 
 interface LinkItem {
   shortCode: string;
@@ -38,7 +36,7 @@ export default function Home() {
 
   async function fetchHistory() {
     try {
-      const res = await axios.get(`${API_BASE_URL}/history`);
+      const res = await api.get('/history');
       const items: LinkItem[] = res.data.history || [];
       items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       setHistory(items);
@@ -62,7 +60,7 @@ export default function Home() {
     setResult(null);
 
     try {
-      const res = await axios.post(`${API_BASE_URL}/shorten`, { longUrl: url });
+      const res = await api.post('/shorten', { longUrl: url });
       setResult({ shortUrl: res.data.shortUrl, longUrl: url });
       setLongUrl('');
       fetchHistory();
