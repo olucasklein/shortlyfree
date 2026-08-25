@@ -4,6 +4,10 @@ A free, serverless URL shortener. Paste a long link, get a short one, and see ho
 
 No account, no tracking. Recent links are grouped by the IP address that created them.
 
+**[Live demo →](https://shortlyfree.vercel.app)**
+
+![ShortlyFree home page, showing the shortener form and a table of recent links](project.png)
+
 ---
 
 ## How it works
